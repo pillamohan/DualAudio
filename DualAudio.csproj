@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)'==''">Debug</Configuration>
+    <Platform Condition="'$(Platform)'==''">x64</Platform>
+    <PlatformTarget>x64</PlatformTarget>
+    <ProjectGuid>{4C7C4DE1-A577-47E9-A86A-67AAE315DFAD}</ProjectGuid>
+    <RootNamespace>DualAudio</RootNamespace>
+    <AssemblyName>DualAudio</AssemblyName>
+    <OutputType>WinExe</OutputType>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>src\DualAudio.ico</ApplicationIcon>
+    <ApplicationManifest>src\DualAudio.manifest</ApplicationManifest>
+    <OutputPath>build\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'">
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
+    <Optimize>false</Optimize>
+    <DebugType>full</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System"/>
+    <Reference Include="System.Core"/>
+    <Reference Include="System.Drawing"/>
+    <Reference Include="System.Xml"/>
+    <Reference Include="System.Xaml"/>
+    <Reference Include="WindowsBase"/>
+    <Reference Include="PresentationCore"/>
+    <Reference Include="PresentationFramework"/>
+    <Reference Include="System.Windows.Forms"/>
+    <Compile Include="src\**\*.cs"/>
+    <EmbeddedResource Include="src\UI\Main.xaml"><LogicalName>Main.xaml</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="src\UI\Output.xaml"><LogicalName>Output.xaml</LogicalName></EmbeddedResource>
+    <None Include="src\DualAudio.ico"/>
+    <None Include="src\DualAudio.manifest"/>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>
+</Project>
