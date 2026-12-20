@@ -2,7 +2,7 @@
 
 Play the same Windows audio on **two Bluetooth headphones, earbuds, or speakers at once**. DualAudio uses Windows Core Audio and WASAPI. You can also pair a Bluetooth output with a wired or USB device.
 
-**[Download the Windows installer](https://github.com/pillamohan/DualAudio/releases/latest/download/DualAudio-x64.msi)** · [Portable ZIP](https://github.com/pillamohan/DualAudio/releases/latest/download/DualAudio-portable-x64.zip) · [All releases](https://github.com/pillamohan/DualAudio/releases) · [SHA-256 checksums](https://github.com/pillamohan/DualAudio/releases/latest/download/SHA256SUMS.txt)
+**[Visit the DualAudio website](https://pillamohan.github.io/DualAudio/)** · **[Download the Windows installer](https://github.com/pillamohan/DualAudio/releases/latest/download/DualAudio-x64.msi)** · [Portable ZIP](https://github.com/pillamohan/DualAudio/releases/latest/download/DualAudio-portable-x64.zip) · [All releases](https://github.com/pillamohan/DualAudio/releases) · [SHA-256 checksums](https://github.com/pillamohan/DualAudio/releases/latest/download/SHA256SUMS.txt)
 
 Windows 10 (1903+) and Windows 11 x64 · .NET Framework 4.8 or newer · No extra audio driver
 
