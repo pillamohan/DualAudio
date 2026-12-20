@@ -11,6 +11,8 @@ Windows 10 (1903+) and Windows 11 x64 · .NET Framework 4.8 or newer · No extra
 
 ## Start listening
 
+[How to connect two Bluetooth headphones to Windows 11](https://pillamohan.github.io/DualAudio/how-to-connect-two-bluetooth-headphones-to-windows-11/) covers pairing, Windows Shared Audio, DualAudio setup and fixes for one silent pair.
+
 1. Connect both devices and confirm that each appears in **Windows Settings → System → Sound → Output**. Select a stereo profile when Windows offers a choice.
 2. Make one of the two devices the Windows default. This keeps the sound on those two devices.
 3. Open DualAudio, leave **System audio** on **Windows default**, and pick a different device in each output card.
