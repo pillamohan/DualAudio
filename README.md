@@ -1,15 +1,17 @@
-﻿# DualAudio
+﻿# DualAudio · Free audio splitter for Windows
 
-Play the same Windows audio on **two Bluetooth headphones, earbuds, or speakers at once**. DualAudio uses Windows Core Audio and WASAPI. You can also pair a Bluetooth output with a wired or USB device.
+Play the same sound from Chrome, games and desktop apps on **two Bluetooth headphones, earbuds or speakers at once**. DualAudio copies the Windows audio mix to a second output with separate volume and delay controls. You can also pair Bluetooth with wired or USB headphones.
 
-**[Visit the DualAudio website](https://pillamohan.github.io/DualAudio/)** · **[Download the Windows installer](https://github.com/pillamohan/DualAudio/releases/latest/download/DualAudio-x64.msi)** · [Portable ZIP](https://github.com/pillamohan/DualAudio/releases/latest/download/DualAudio-portable-x64.zip) · [All releases](https://github.com/pillamohan/DualAudio/releases) · [SHA-256 checksums](https://github.com/pillamohan/DualAudio/releases/latest/download/SHA256SUMS.txt)
+**[Download DualAudio.exe](https://github.com/pillamohan/DualAudio/releases/latest/download/DualAudio.exe)** · [Website](https://pillamohan.github.io/DualAudio/) · [MSI installer](https://github.com/pillamohan/DualAudio/releases/latest/download/DualAudio-x64.msi) · [Portable ZIP](https://github.com/pillamohan/DualAudio/releases/latest/download/DualAudio-portable-x64.zip) · [All releases](https://github.com/pillamohan/DualAudio/releases) · [SHA-256 checksums](https://github.com/pillamohan/DualAudio/releases/latest/download/SHA256SUMS.txt)
 
 Windows 10 (1903+) and Windows 11 x64 · .NET Framework 4.8 or newer · No extra audio driver
 
 > **First run**  
-> Choose the MSI to install the app, or extract the portable ZIP and run `DualAudio.exe`. The builds are unsigned. Windows may show an unknown publisher warning. You can inspect the source and [build locally](#build).
+> Open `DualAudio.exe` directly, use the MSI for a Start menu shortcut, or extract the portable ZIP. The builds are unsigned. Windows may show an unknown publisher warning. You can inspect the source and [build locally](#build).
 
 ## Start listening
+
+[Compare Windows audio splitters](https://pillamohan.github.io/DualAudio/windows-audio-splitter/) to choose between DualAudio, Windows 11 Shared Audio, a Chrome tab extension and Voicemeeter. For browser playback, see [how to play Chrome audio on two headphones](https://pillamohan.github.io/DualAudio/windows-audio-splitter/#chrome).
 
 [How to connect two Bluetooth headphones to Windows 11](https://pillamohan.github.io/DualAudio/how-to-connect-two-bluetooth-headphones-to-windows-11/) covers pairing, Windows Shared Audio, DualAudio setup and fixes for one silent pair.
 
