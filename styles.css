@@ -269,3 +269,12 @@ footer { border-top: 1px solid var(--line); }
   h1 span { background: none; -webkit-text-fill-color: currentColor; }
   .cta, .secondary, .file { border: 1px solid ButtonText; }
 }
+.questions p a { color: #b4c6ff; text-decoration: underline; text-underline-offset: 3px; }
+.questions p a:hover { color: white; }
+@media (max-width: 810px) {
+  #main-nav { gap: 12px; }
+}
+@media (max-width: 400px) {
+  #main-nav { gap: 5px; }
+  #main-nav a { font-size: 12px; }
+}
