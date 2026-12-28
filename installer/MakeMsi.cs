@@ -60,9 +60,19 @@ class MakeMsi
             summary.Persist();
             Marshal.ReleaseComObject(summary);
             Table("Property","Property CHAR(72) NOT NULL,Value CHAR(0) NOT NULL LOCALIZABLE",
-                "ProductCode|{1240425F-6FE8-4FED-AFAA-1C426981E449}","UpgradeCode|{E4360628-1191-4306-B786-B842246F4908}",
-                "ProductName|DualAudio","ProductVersion|1.0.0","Manufacturer|DualAudio","ProductLanguage|1033",
-                "INSTALLLEVEL|1","ARPNOMODIFY|1","ARPNOREPAIR|1");
+                "ProductCode|{AC2B0E11-D234-47F4-B85C-9C072A04335B}","UpgradeCode|{E4360628-1191-4306-B786-B842246F4908}",
+                "ProductName|DualAudio","ProductVersion|2.0.0","Manufacturer|DualAudio","ProductLanguage|1033",
+                "INSTALLLEVEL|1","ARPNOMODIFY|1","ARPNOREPAIR|1","SecureCustomProperties|PREVIOUSDUALAUDIO;NEWERDUALAUDIO");
+            // Keep the v1 UpgradeCode. Only remove older versions of this per-user package.
+            Sql("CREATE TABLE `Upgrade` (`UpgradeCode` CHAR(38) NOT NULL, `VersionMin` CHAR(20), `VersionMax` CHAR(20), "+
+                "`Language` CHAR(255), `Attributes` LONG NOT NULL, `Remove` CHAR(255), `ActionProperty` CHAR(72) NOT NULL "+
+                "PRIMARY KEY `UpgradeCode`,`VersionMin`,`VersionMax`,`Language`,`Attributes`)");
+            Sql("INSERT INTO `Upgrade` (`UpgradeCode`,`VersionMax`,`Attributes`,`ActionProperty`) VALUES "+
+                "('{E4360628-1191-4306-B786-B842246F4908}','2.0.0',0,'PREVIOUSDUALAUDIO')");
+            Sql("INSERT INTO `Upgrade` (`UpgradeCode`,`VersionMin`,`Attributes`,`ActionProperty`) VALUES "+
+                "('{E4360628-1191-4306-B786-B842246F4908}','2.0.0',2,'NEWERDUALAUDIO')");
+            Table("LaunchCondition","Condition CHAR(255) NOT NULL,Description CHAR(255) NOT NULL LOCALIZABLE",
+                "Installed OR NOT NEWERDUALAUDIO|A newer version of DualAudio is already installed.");
             Table("Directory","Directory CHAR(72) NOT NULL,Directory_Parent CHAR(72),DefaultDir CHAR(255) NOT NULL LOCALIZABLE",
                 "TARGETDIR||SourceDir","LocalAppDataFolder|TARGETDIR|.","UserApps|LocalAppDataFolder|Programs",
                 "APPDIR|UserApps|DUALAU~1","ProgramMenuFolder|TARGETDIR|.");
@@ -75,7 +85,7 @@ class MakeMsi
                 "Main||DualAudio|Audio routing|1|1|APPDIR|0");
             Table("FeatureComponents","Feature_ CHAR(38) NOT NULL,Component_ CHAR(72) NOT NULL","Main|App");
             Table("File","File CHAR(72) NOT NULL,Component_ CHAR(72) NOT NULL,FileName CHAR(255) NOT NULL LOCALIZABLE,FileSize LONG NOT NULL,Version CHAR(72),Language CHAR(20),Attributes SHORT,Sequence SHORT NOT NULL",
-                "DualAudio.exe|App|DUALAU~1.EXE|"+new FileInfo("build/Release/DualAudio.exe").Length+"|1.0.0.0||16896|1");
+                "DualAudio.exe|App|DUALAU~1.EXE|"+new FileInfo("build/Release/DualAudio.exe").Length+"|2.0.0.0||16896|1");
             Sql("UPDATE `File` SET `FileName`='DUALAU~1.EXE|DualAudio.exe' WHERE `File`='DualAudio.exe'");
             Table("Shortcut","Shortcut CHAR(72) NOT NULL,Directory_ CHAR(72) NOT NULL,Name CHAR(128) NOT NULL LOCALIZABLE,Component_ CHAR(72) NOT NULL,Target CHAR(72) NOT NULL,Arguments CHAR(255),Description CHAR(255) LOCALIZABLE,Hotkey SHORT,Icon_ CHAR(72),IconIndex SHORT,ShowCmd SHORT,WkDir CHAR(72)",
                 "DualAudioLink|ProgramMenuFolder|DUALAU~1|App|[#DualAudio.exe]||DualAudio||||1|APPDIR");
@@ -86,9 +96,9 @@ class MakeMsi
             Table("AdminUISequence",sequence,"CostInitialize||800","FileCost||900","CostFinalize||1000","ExecuteAction||1300");
             Table("AdminExecuteSequence",sequence,"CostInitialize||800","FileCost||900","CostFinalize||1000",
                 "InstallValidate||1400","InstallInitialize||1500","InstallAdminPackage||3900","InstallFiles||4000","InstallFinalize||6600");
-            Table("InstallUISequence",sequence,"CostInitialize||800","FileCost||900","CostFinalize||1000","ExecuteAction||1300");
-            Table("InstallExecuteSequence",sequence,"CostInitialize||800","FileCost||900","CostFinalize||1000",
-                "InstallValidate||1400","InstallInitialize||1500","ProcessComponents||1600","UnpublishFeatures||1800",
+            Table("InstallUISequence",sequence,"FindRelatedProducts||25","LaunchConditions||100","CostInitialize||800","FileCost||900","CostFinalize||1000","ExecuteAction||1300");
+            Table("InstallExecuteSequence",sequence,"FindRelatedProducts||25","LaunchConditions||100","CostInitialize||800","FileCost||900","CostFinalize||1000",
+                "InstallValidate||1400","InstallInitialize||1500","RemoveExistingProducts|PREVIOUSDUALAUDIO|1550","ProcessComponents||1600","UnpublishFeatures||1800",
                 "RemoveRegistryValues||2600","RemoveShortcuts||3200","RemoveFiles||3500","RemoveFolders||3600",
                 "InstallFiles||4000","CreateShortcuts||4500","WriteRegistryValues||5000","RegisterUser||6000",
                 "RegisterProduct||6100","PublishFeatures||6300","PublishProduct||6400","InstallFinalize||6600");

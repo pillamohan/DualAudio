@@ -17,16 +17,16 @@ namespace DualAudio
         internal readonly Window Window;
         readonly Router router=new Router();
         readonly Settings options;
-        readonly Channel[] channel=new Channel[2];
+        readonly Channel[] channel=new Channel[Plan.MaxOutputs];
         readonly ComboBox source;
         readonly DispatcherTimer tick=new DispatcherTimer {Interval=TimeSpan.FromMilliseconds(180)};
         readonly bool preview;
         Endpoint[] devices=new Endpoint[0];
-        readonly bool[] hold=new bool[2], available=new bool[2];
+        readonly bool[] hold=new bool[Plan.MaxOutputs], available=new bool[Plan.MaxOutputs];
         Endpoint input;
-        string message="", signature=null, masterId="", pendingId;
+        string message="", signature=null, masterId="", pendingId, routeHint="";
         int master=-1, pendingValue, revision, volumeGeneration;
-        bool working, writing, running, paused, busy, holdSource, closed;
+        bool working, writing, running, paused, busy, holdSource, closed, heardAudio;
         double nextScan, saveAt, nextLog;
         T Get<T>(string name) where T:class {return Window.FindName(name) as T;}
         internal static Brush Brush(string color)
@@ -51,7 +51,22 @@ namespace DualAudio
             source=Get<ComboBox>("Source");
             channel[0]=new Channel(Get<Border>("First"),0);
             channel[1]=new Channel(Get<Border>("Second"),1);
-            for(int i=0;i<2;i++) Bind(i);
+            channel[2]=new Channel(Get<Border>("Third"),2);
+            var third=Get<CheckBox>("ThirdEnabled");
+            third.IsChecked=!String.IsNullOrEmpty(options.Id[2]);
+            third.Click+=delegate {
+                if(!ThirdEnabled)
+                {
+                    options.Id[2]=options.Name[2]="";
+                    hold[2]=false;
+                }
+                LayoutCards();
+                ChangeOutputs();
+                if(ThirdEnabled) SelectDevice(2);
+            };
+            Get<Grid>("Cards").SizeChanged+=delegate { LayoutCards(); };
+            LayoutCards();
+            for(int i=0;i<channel.Length;i++) Bind(i);
             source.SelectionChanged+=delegate {
                 if(busy || source.SelectedIndex<0) return;
                 var selected=(ComboBoxItem)source.SelectedItem;
@@ -65,22 +80,28 @@ namespace DualAudio
             Get<Button>("Start").Click+=delegate {Run(!running);};
             Get<Button>("Refresh").Click+=delegate {signature=null; nextScan=0;};
             Get<Button>("Retry").Click+=delegate {
-                hold[0]=hold[1]=holdSource=false; message=""; router.TestError=null;
+                Array.Clear(hold,0,hold.Length); holdSource=false; message=""; router.TestError=null;
                 Changed(); nextScan=0;
             };
             Get<Button>("Change").Click+=delegate {
                 if(input==null) source.IsDropDownOpen=true;
-                else channel[available[0]?1:0].Pick.IsDropDownOpen=true;
+                else
+                {
+                    int index=Array.FindIndex(available,0,VisibleCount,v=>!v);
+                    if(index<0 && running) index=Array.FindIndex(router.State.Active,0,VisibleCount,v=>!v);
+                    SelectDevice(index<0?0:index);
+                }
             };
-            Get<Button>("Both").Click+=delegate {Test(3);};
+            Get<Button>("Both").Click+=delegate {Test(ActiveMask);};
             var link=Get<CheckBox>("Link");
             link.IsChecked=options.Link;
             link.Click+=delegate {
                 options.Link=link.IsChecked==true;
                 if(options.Link)
                 {
-                    int origin=channel[1].Direct?1:0;
-                    if(channel[origin].Volume.IsEnabled) VolumeChanged(origin);
+                    int origin=Array.FindIndex(channel,c=>c.Direct && c.Volume.IsEnabled);
+                    if(origin<0) origin=Array.FindIndex(channel,c=>c.Volume.IsEnabled);
+                    if(origin>=0) VolumeChanged(origin);
                 }
                 Dirty();
             };
@@ -101,6 +122,39 @@ namespace DualAudio
             }
         }
 
+        bool ThirdEnabled { get { return Get<CheckBox>("ThirdEnabled").IsChecked==true; } }
+        int VisibleCount { get { return ThirdEnabled ? Plan.MaxOutputs : Plan.MinimumOutputs; } }
+        int ActiveCount { get { return available.Count(v=>v); } }
+        int ActiveMask
+        {
+            get
+            {
+                int mask=0;
+                for(int i=0;i<available.Length;i++) if(available[i]) mask|=1<<i;
+                return mask;
+            }
+        }
+        void SelectDevice(int index)
+        {
+            var box=channel[index].Pick;
+            box.BringIntoView();
+            box.Focus();
+            box.IsDropDownOpen=true;
+        }
+        void LayoutCards()
+        {
+            var grid=Get<Grid>("Cards");
+            var third=Get<Border>("Third");
+            bool wide=ThirdEnabled && grid.ActualWidth>=830;
+            grid.ColumnDefinitions[2].Width=wide?new GridLength(1,GridUnitType.Star):new GridLength(0);
+            Get<Border>("Second").Margin=new Thickness(7,0,wide?7:0,0);
+            third.Visibility=ThirdEnabled?Visibility.Visible:Visibility.Collapsed;
+            Grid.SetColumn(third,wide?2:0);
+            Grid.SetColumnSpan(third,wide?1:2);
+            Grid.SetRow(third,wide?0:1);
+            third.Margin=wide?new Thickness(7,0,0,0):new Thickness(0,14,0,0);
+        }
+
         void Bind(int i)
         {
             var c=channel[i];
@@ -108,9 +162,15 @@ namespace DualAudio
                 if(busy || c.Pick.SelectedIndex<0) return;
                 var choice=(ComboBoxItem)c.Pick.SelectedItem;
                 options.Id[i]=choice.Uid;
-                options.Name[i]=(string)choice.Tag;
+                var endpoint=Find(choice.Uid);
+                options.Name[i]=endpoint==null?(string)choice.Tag:endpoint.Name;
                 hold[i]=false;
-                Changed();
+                if(options.Link)
+                {
+                    int other=Array.FindIndex(channel,peer=>peer!=c && peer.Volume.IsEnabled);
+                    if(other>=0) options.Volume[i]=(int)channel[other].Volume.Value;
+                }
+                ChangeOutputs();
             };
             c.Test.Click+=delegate {Test(1<<i);};
             c.Volume.ValueChanged+=delegate {if(!busy) VolumeChanged(i);};
@@ -127,7 +187,7 @@ namespace DualAudio
             busy=true;
             try
             {
-                for(int i=0;i<2;i++)
+                for(int i=0;i<channel.Length;i++)
                 {
                     if(i!=origin && !options.Link) continue;
                     var c=channel[i];
@@ -176,9 +236,13 @@ namespace DualAudio
         }
         void Changed()
         {
+            revision++;
+            ChangeOutputs();
+        }
+        void ChangeOutputs()
+        {
             message="";
             router.TestError=null;
-            revision++;
             Populate(); Dirty();
         }
         void Alert(string info) {MessageBox.Show(Window,info,"DualAudio",MessageBoxButton.OK,MessageBoxImage.Information);}
@@ -224,7 +288,7 @@ namespace DualAudio
             if(key==signature)
             {
                 if(changeMaster)
-                    for(int i=0;i<2;i++) if(channel[i].Direct)
+                    for(int i=0;i<channel.Length;i++) if(channel[i].Direct)
                     {
                         busy=true;
                         channel[i].Volume.IsEnabled=master>=0;
@@ -237,15 +301,16 @@ namespace DualAudio
             devices=data.Devices; signature=key;
             if(!options.Reconnect)
             {
-                for(int i=0;i<2;i++)
+                for(int i=0;i<channel.Length;i++)
                     if(available[i] && !devices.Any(d=>d.Active && d.Id==options.Id[i])) hold[i]=true;
                 if(input!=null && !devices.Any(d=>d.Active && d.Id==input.Id) && options.Source!="") holdSource=true;
             }
-            for(int i=0;i<2;i++)
+            // Never route audio to an unsolicited third device on connection.
+            for(int i=0;i<Plan.MinimumOutputs;i++)
             {
                 if(!String.IsNullOrEmpty(options.Id[i])) continue;
-                var other=Find(options.Id[1-i]);
-                var best=devices.FirstOrDefault(d=>d.Active && !d.Same(other) && (d.Bus=="Bluetooth" || d.Default));
+                var best=devices.FirstOrDefault(d=>d.Active && !UsedElsewhere(d,i) &&
+                    (d.Bus=="Bluetooth" || d.Default || d.Bus=="USB" || d.Bus=="Wired"));
                 if(best==null) continue;
                 options.Id[i]=best.Id;
                 options.Name[i]=best.Name;
@@ -262,22 +327,45 @@ namespace DualAudio
             if(info!="") lines.Children.Add(new TextBlock {Text=info,FontSize=12,Foreground=Brush("#566883"),Margin=new Thickness(0,2,0,0)});
             return new ComboBoxItem {Tag=name,Uid=id,Content=lines,IsEnabled=enabled};
         }
-        void Fill(ComboBox box,string id,string name,Endpoint excluded,bool system)
+        bool UsedElsewhere(Endpoint item,int slot)
+        {
+            for(int j=0;j<VisibleCount;j++)
+                if(j!=slot && item.Same(Find(options.Id[j]))) return true;
+            return false;
+        }
+
+        static string ShortName(string name)
+        {
+            // Windows prepends the type, e.g. "Headphones (realme Buds Air6)".
+            // Keep the model visible in narrow cards and the full name in the list.
+            if(name!=null && name.EndsWith(")") && (name.StartsWith("Headphones (") ||
+                name.StartsWith("Headset (") || name.StartsWith("Speakers (")))
+            {
+                int start=name.IndexOf('(')+1;
+                string model=name.Substring(start,name.Length-start-1).Trim();
+                if(model.Length>0) return model;
+            }
+            return name;
+        }
+
+        void Fill(ComboBox box,string id,string name,int slot)
         {
             box.Items.Clear();
-            if(system)
+            if(slot<0)
             {
                 var primary=devices.FirstOrDefault(d=>d.Default);
                 box.Items.Add(Entry("","Windows default"+(primary==null?"":" · "+primary.Name),"Follow Windows when the default changes",true));
             }
             foreach(var item in devices)
             {
-                bool used=item.Same(excluded);
-                box.Items.Add(Entry(item.Id,item.Name,item.Details+"  ·  "+(used?"Already selected":item.Status),item.Active&&!used));
+                bool used=slot>=0 && UsedElsewhere(item,slot);
+                var entry=Entry(item.Id,item.Name,item.Details+"  ·  "+(used?"Already selected":item.Status),item.Active&&!used);
+                if(slot>=0 && item.Bus=="Bluetooth") entry.Tag=ShortName(item.Name);
+                box.Items.Add(entry);
             }
             if(!String.IsNullOrEmpty(id) && Find(id)==null) box.Items.Add(Entry(id,name,"Disconnected",false));
             box.SelectedItem=box.Items.Cast<ComboBoxItem>().FirstOrDefault(c=>c.Uid==id);
-            box.ToolTip=box.SelectedItem==null?"Select an endpoint":((ComboBoxItem)box.SelectedItem).Tag;
+            box.ToolTip=box.SelectedItem==null?"Select an endpoint":slot>=0?name:((ComboBoxItem)box.SelectedItem).Tag;
         }
 
         void Populate()
@@ -287,22 +375,22 @@ namespace DualAudio
             try
             {
                 input=devices.FirstOrDefault(d=>d.Active && !holdSource && (String.IsNullOrEmpty(options.Source)?d.Default:d.Id==options.Source));
-                Fill(source,options.Source,options.SourceName,null,true);
-                var selected=new[]{Find(options.Id[0]),Find(options.Id[1])};
-                for(int i=0;i<2;i++)
+                Fill(source,options.Source,options.SourceName,-1);
+                for(int i=0;i<channel.Length;i++)
                 {
-                    var item=selected[i];
+                    var item=Find(options.Id[i]);
                     var c=channel[i];
-                    Fill(c.Pick,options.Id[i],options.Name[i],selected[1-i],false);
-                    available[i]=item!=null && item.Active && !hold[i] && !item.Same(selected[1-i]);
+                    Fill(c.Pick,options.Id[i],options.Name[i],i);
+                    available[i]=i<VisibleCount && item!=null && item.Active && !hold[i] && !UsedElsewhere(item,i);
                     bool direct=input!=null && input==item;
-                    c.Describe(item,direct,available[i],masterId==options.Id[i] && master>=0,
+                    c.Describe(item,!String.IsNullOrEmpty(options.Id[i]),direct,available[i],masterId==options.Id[i] && master>=0,
                         direct?Math.Max(0,master):options.Volume[i],options.Delay[i]);
                 }
-                int index=channel[0].Direct?0:channel[1].Direct?1:-1;
-                Get<TextBlock>("Hint").Text=input==null?"Choose an active playback source or reconnect the selected one.":
-                    index<0?"Both outputs receive a copy. The source also stays audible unless it is a silent virtual endpoint.":
-                    "Windows plays output "+(index+1)+" directly. DualAudio mirrors it to output "+(2-index)+" without echo.";
+                int index=Array.FindIndex(channel,c=>c.Direct);
+                routeHint=input==null?"Choose an active playback source or reconnect the selected one.":
+                    ActiveCount<Plan.MinimumOutputs?"Select at least two different outputs. A third device is optional.":
+                    index<0?"The source stays audible. Choose one of your outputs as the source to avoid extra speaker sound.":
+                    "Windows plays output "+(index+1)+" directly. DualAudio copies it to the other connected "+(ActiveCount==3?"outputs.":"output.");
                 var endpoint=devices.FirstOrDefault(d=>d.Active && d.Name.IndexOf("DualAudio Virtual Output",StringComparison.OrdinalIgnoreCase)>=0);
                 virtualOption.IsEnabled=endpoint!=null;
                 virtualOption.IsChecked=endpoint!=null && endpoint.Default && options.Source=="";
@@ -318,7 +406,7 @@ namespace DualAudio
         {
             var p=new Plan { Run=running && !paused, Source=input==null?null:input.Id, Retry=options.Reconnect,
                 Revision=revision,Format=new RouteFormat{Buffer=options.Buffer,Rate=options.Rate,Pcm16=options.Pcm,Align=options.Align} };
-            for(int i=0;i<2;i++)
+            for(int i=0;i<channel.Length;i++)
             {
                 p.Id[i]=available[i]?options.Id[i]:null;
                 p.Level[i]=channel[i].Levels;
@@ -330,7 +418,7 @@ namespace DualAudio
         }
         void Run(bool start)
         {
-            if(start && (input==null || !available[0] || !available[1])) return;
+            if(start && (input==null || ActiveCount<Plan.MinimumOutputs)) return;
             running=start; paused=false; revision++;
             message=""; router.TestError=null;
             options.Log(start?"Start requested":"Stopped");
@@ -355,11 +443,15 @@ namespace DualAudio
         void Status()
         {
             var report=router.State;
-            bool testing=router.Testing, both=available[0] && available[1];
-            bool ready=both && input!=null, live=running && !paused && report.Capturing;
+            int count=ActiveCount;
+            int playing=0;
+            for(int i=0;i<available.Length;i++) if(available[i] && report.Active[i]) playing++;
+            bool testing=router.Testing, multiple=count>=Plan.MinimumOutputs;
+            bool ready=multiple && input!=null, live=running && !paused && report.Capturing && playing>0;
             string warning=router.TestError ?? report.Fault ?? message;
-            for(int i=0;i<2;i++)
+            for(int i=0;i<channel.Length;i++)
             {
+                channel[i].Pick.IsEnabled=!testing;
                 channel[i].Test.IsEnabled=!testing && available[i];
                 if(!available[i] && !String.IsNullOrEmpty(options.Id[i]) && warning=="")
                     warning="Output "+(i+1)+" disconnected. "+options.Name[i]+(hold[i]?" · Click Reconnect when ready.":" is unavailable.");
@@ -368,20 +460,39 @@ namespace DualAudio
             if(testing) warning="";
             Get<Border>("Notice").Visibility=warning==""?Visibility.Collapsed:Visibility.Visible;
             Get<TextBlock>("Message").Text=warning;
-            Get<Button>("Both").IsEnabled=!testing && both;
+            source.IsEnabled=!testing;
+            Get<CheckBox>("ThirdEnabled").IsEnabled=!testing;
+            Get<Button>("Both").IsEnabled=!testing && multiple;
+            Get<TextBlock>("GroupTestText").Text=count==3?"Test all three":"Test both";
             Get<Button>("Start").IsEnabled=!testing && (running||ready);
             Get<TextBlock>("StartText").Text=running?"Stop Dual Audio":"Start Dual Audio";
             Get<TextBlock>("StartIcon").Text=running?"\uE71A":"\uE768";
-            string status=testing?"Testing outputs":paused?"Paused":live && report.Active[0] && report.Active[1]?"Running":
+            string status=testing?"Testing outputs":paused?"Paused":live && playing>=Plan.MinimumOutputs?"Running · "+playing+" outputs":
+                live?"Running · 1 output":
                 running ? (warning!=""?"Waiting for device":"Starting…"):ready?"Ready":"Select two outputs";
             string detail=testing?(running?"Routing resumes automatically after the tone.":"Listen for a short tone."):paused?"Resume from the system tray.":
                 live?(report.Peak>0?"Audio detected":"Listening for audio")+"  ·  "+(report.Rate/1000.0)+" kHz  ·  "+options.Buffer+" ms buffer":
-                ready?"Two outputs connected":"Connect two different playback devices.";
+                ready?count+" outputs connected":"Connect two different playback devices.";
+            // Windows owns the direct stream, so a late mirror cannot catch
+            // up by adding delay. Offer the user a better source when possible.
+            string hint=routeHint;
+            if(live && options.Align && report.Peak>0) heardAudio=true;
+            if(!live) heardAudio=false;
+            if(live && heardAudio && options.Align && channel.Any(c=>c.Direct))
+            {
+                int slowest=Array.IndexOf(report.Leads,report.Leads.Max());
+                if(report.Active[slowest] && report.Leads[slowest]>report.Lead+20)
+                    hint="For closer sync, try output "+(slowest+1)+" as the Windows default"+
+                        (String.IsNullOrEmpty(options.Source)?".":" and select Windows default above.")+
+                        " Windows controls the timing of direct playback.";
+            }
+            Get<TextBlock>("Hint").Text=hint;
             Get<TextBlock>("Status").Text=status;
             Get<TextBlock>("Substatus").Text=detail;
             Get<System.Windows.Shapes.Ellipse>("Dot").Fill=Brush(live?"#14A569":testing?"#3659DE":ready?"#359B76":"#99A6BC");
-            diagnostic.Text=live?String.Format("Source lead {0} ms   ·   Mirror leads {1} / {2} ms   ·   Correction {3} / {4} ppm   ·   Buffer faults {5} / {6}",
-                report.Lead,report.Leads[0],report.Leads[1],report.Corrections[0],report.Corrections[1],report.Xruns[0],report.Xruns[1]):
+            diagnostic.Text=live?"Source lead "+report.Lead+" ms  ·  "+String.Join("  ·  ",
+                Enumerable.Range(0,VisibleCount).Where(i=>report.Active[i] && !channel[i].Direct).Select(i=>
+                    "Output "+(i+1)+" lead "+report.Leads[i]+" ms, "+report.Corrections[i]+" ppm, "+report.Xruns[i]+" buffer faults")):
                 "Diagnostics are stored in %LOCALAPPDATA%\\DualAudio. Audio is never saved.";
             if(options.Debug && StreamBase.Now>=nextLog)
             {

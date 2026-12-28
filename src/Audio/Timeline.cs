@@ -139,31 +139,82 @@ namespace DualAudio.Audio
     {
         readonly double[] observed = new double[31];
         int count;
-        internal bool Complete { get { return count == observed.Length; } }
+        internal bool Complete { get; private set; }
         internal int Value { get; private set; }
         internal void Observe(double first, int frames, int rate, double now)
         {
-            if (Complete) return;
             double lead = (first + frames / (double)rate - now)*1000;
             observed[count++] = Math.Max(0, Math.Min(600, lead));
-            if (Complete)
+            if (count == observed.Length)
             {
                 Array.Sort(observed);
-                Value = (int)Math.Round(observed[count / 2]);
+                int median = (int)Math.Round(observed[count / 2]);
+                // Bluetooth may settle on a different latency after the first packets.
+                // Ignore small clock fluctuations to avoid constantly re-priming readers.
+                if (!Complete || Math.Abs(median-Value) >= 6) Value = median;
+                count = 0;
+                Complete = true;
             }
         }
     }
 
     internal sealed class Alignment
     {
-        internal volatile int SourceLead, FirstLead, SecondLead;
+        internal volatile int SourceLead;
+        readonly int[] leads = new int[Plan.MaxOutputs];
         internal readonly bool Direct;
         internal Alignment(bool direct) { Direct = direct; }
-        internal int Latency(int index, int buffer)
+        internal int Lead(int index) { return Volatile.Read(ref leads[index]); }
+        internal void SetLead(int index, int value) { Volatile.Write(ref leads[index], value); }
+
+        // One presentation target for every mirror. A slow device can limit how
+        // closely the group follows Windows, whose direct path cannot be delayed.
+        internal int Latency(int index, int buffer, int testDirect = -1)
         {
-            int own = index == 0 ? FirstLead : SecondLead;
-            return Direct ? Math.Max(buffer, SourceLead - own)
-                          : buffer + Math.Max(FirstLead, SecondLead) - own;
+            if (index == testDirect) return 0;
+            int target = testDirect >= 0 ? Lead(testDirect) : Direct ? SourceLead : 0;
+            for (int i = 0; i < leads.Length; i++)
+                if (i != testDirect) target = Math.Max(target, buffer + Lead(i));
+            return Math.Max(buffer, target - Lead(index));
+        }
+    }
+
+    // Learn delays in the playback mix which the render clock cannot see
+    // (e.g. an endpoint effect). Only the explicit diagnostic tone is measured.
+    internal sealed class ToneMeter
+    {
+        double weight, moment, first, last;
+        internal double ExpectedCenter;
+        internal void Observe(float[] samples, int frames, int rate, double start)
+        {
+            if (ExpectedCenter==0 || start<ExpectedCenter-.100 || start>ExpectedCenter+.200) return;
+            double x=0, y=0, energy=0;
+            for (int i=0; i<frames; i++)
+            {
+                double a=2*Math.PI*Signal.Frequency*i/rate;
+                double v=samples[2*i];
+                x+=v*Math.Cos(a);
+                y+=v*Math.Sin(a);
+                energy+=v*v;
+            }
+            double power=(x*x+y*y)/frames;
+            // Reject silence, speech, and unrelated broadband sound.
+            if (power < frames*1e-9 || 2*power < .65*energy) return;
+            double mid=start+.5*frames/rate;
+            if (weight==0) first=mid;
+            last=mid;
+            moment+=power*(mid-ExpectedCenter);
+            weight+=power;
+        }
+        internal int? Extra
+        {
+            get
+            {
+                if (weight<=0 || last-first<.060 || last-first>.140) return null;
+                int ms=(int)Math.Round(1000*moment/weight);
+                if (ms < -12 || ms > 120) return null;
+                return Math.Max(0,ms);
+            }
         }
     }
 

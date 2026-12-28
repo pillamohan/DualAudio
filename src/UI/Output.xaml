@@ -7,10 +7,10 @@
     <TextBlock Name="Connection" Text="Connected" FontWeight="SemiBold" FontSize="12" Foreground="#08734A"/>
    </StackPanel>
   </Border>
-  <Border Name="Tile" DockPanel.Dock="Left" CornerRadius="12" Width="46" Height="46" Background="#EDF1FF">
+  <Border Name="Tile" DockPanel.Dock="Left" CornerRadius="12" Width="40" Height="40" Background="#EDF1FF">
    <Path Name="DeviceIcon" Data="M1,15 L1,11 C1,-2 21,-2 21,11 L21,15 M1,12 L5,12 Q6,12 6,14 L6,19 Q6,21 4,21 L3,21 Q1,21 1,18 Z M21,12 L17,12 Q16,12 16,14 L16,19 Q16,21 18,21 L19,21 Q21,21 21,18 Z" Stroke="#3659DE" StrokeThickness="2" StrokeLineJoin="Round" VerticalAlignment="Center" HorizontalAlignment="Center"/>
   </Border>
-  <TextBlock Name="Title" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center" Margin="12,0,0,0"/>
+  <TextBlock Name="Title" FontWeight="SemiBold" FontSize="17" VerticalAlignment="Center" Margin="9,0,0,0"/>
  </DockPanel>
  <ComboBox Name="Pick"/>
  <TextBlock Name="Details" FontSize="13" Foreground="#586781" Margin="1,7,0,16" TextTrimming="CharacterEllipsis"/>

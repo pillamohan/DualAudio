@@ -38,18 +38,24 @@ namespace DualAudio.Audio
 
     internal sealed class SourceWorker : Worker
     {
-        readonly Timeline[] tracks;
+        readonly Timeline[] tracks = new Timeline[Plan.MaxOutputs];
         internal volatile int Rate, Peak;
         internal volatile int Packets;
         readonly Alignment sync;
-        internal SourceWorker(string id, Alignment sync, params Timeline[] tracks) : base(id)
-        { this.tracks = tracks; this.sync = sync; }
+        internal SourceWorker(string id, Alignment sync) : base(id) { this.sync = sync; }
+
+        // Publish a fresh buffer only after it has been initialized. Replacing
+        // one output never clears or re-primes the other active timelines.
+        internal void Attach(int index, Timeline track)
+        {
+            if (track != null) track.Reset(Rate);
+            Volatile.Write(ref tracks[index], track);
+        }
 
         protected override void Pump()
         {
             using (var input = new Loopback(Id))
             {
-                foreach (var track in tracks) track.Reset(input.Rate);
                 Rate = input.Rate;
                 var meter = new LeadMeter();
                 var events = Events(input);
@@ -68,8 +74,11 @@ namespace DualAudio.Audio
                         sync.SourceLead = meter.Value;
                         stamp -= meter.Value * .001;
                         if (stamp > now + .03 || stamp < now - 1.0) stamp = now - frames / (double)Rate;
-                        foreach (var track in tracks)
-                            track.Push(input.Samples, frames, stamp, input.Discontinuity);
+                        for (int i = 0; i < tracks.Length; i++)
+                        {
+                            var track = Volatile.Read(ref tracks[i]);
+                            if (track != null) track.Push(input.Samples, frames, stamp, input.Discontinuity);
+                        }
                         for (int j=0; j<frames*2; j++) peak = Math.Max(peak, Math.Abs(input.Samples[j]));
                     }
                     Peak = (int)(peak*1000);
@@ -86,14 +95,17 @@ namespace DualAudio.Audio
         readonly int rate;
         internal volatile int Blocks, Underruns;
         readonly Alignment sync;
-        readonly int index, testDirect;
+        readonly int index, testDirect, extra;
+        internal readonly ToneMeter Calibration;
         internal SinkWorker(string id, Timeline track, int sourceRate, Levels controls, RouteFormat format,
-                            Alignment sync, int index, int testDirect = -1) : base(id)
+                            Alignment sync, int index, int extra, int testDirect = -2) : base(id)
         {
             Track = track;
             this.sync = sync;
             this.index = index;
             this.testDirect = testDirect;
+            this.extra = extra;
+            if (testDirect != -2 && format.Align) Calibration = new ToneMeter();
             levels = controls;
             this.format = format;
             rate = format.Rate == 0 ? sourceRate : format.Rate;
@@ -101,76 +113,76 @@ namespace DualAudio.Audio
 
         protected override void Pump()
         {
-            // A temporary local loopback reads packet timing only. No monitor data
-            // is sent back into either renderer. Unsupported taps fall back to zero.
-            Loopback meterTap = null;
-            var meter = new LeadMeter();
-            if (format.Align)
+            Loopback tap = null;
+            if (Calibration != null)
             {
-                try { meterTap = new Loopback(Id); meterTap.Start(); }
-                catch (Exception) { if (meterTap != null) meterTap.Dispose(); meterTap = null; }
+                try { tap = new Loopback(Id); tap.Start(); }
+                catch (Exception) { if (tap!=null) tap.Dispose(); tap=null; }
             }
-            try
+            try { Render(tap); }
+            finally { if (tap!=null) tap.Dispose(); }
+        }
+
+        void Render(Loopback tap)
+        {
+            var meter = new LeadMeter();
+            using (var output = new Output(Id, rate, format.Pcm16, format.Buffer))
             {
-                using (var output = new Output(Id, rate, format.Pcm16, format.Buffer))
+                var events = Events(output);
+                double toneOffset = double.NaN;
+                int target = Math.Min(output.Capacity, rate * format.Buffer / 2000);
+                output.Write(target); // prime with silence
+                output.Start();
+                Live = true;
+                while (WaitHandle.WaitAny(events, 25) != 0)
                 {
-                    var events = Events(output);
-                    double deadline = StreamBase.Now + 1.5;
-                    double toneOffset = double.NaN;
-                    int target = Math.Min(output.Capacity, rate * format.Buffer / 2000);
-                    output.Write(target); // prime with silence
-                    output.Start();
-                    Live = true;
-                    while (WaitHandle.WaitAny(events, 25) != 0)
+                    if (tap!=null)
                     {
-                        if (meterTap != null)
+                        try
                         {
-                            try
-                            {
-                                int packet;
-                                while (!meter.Complete && (packet = meterTap.Read()) > 0)
-                                    meter.Observe(meterTap.Timestamp, packet, meterTap.Rate, StreamBase.Now);
-                            }
-                            catch (Exception) { deadline = 0; }
-                            if (meter.Complete || StreamBase.Now > deadline)
-                            {
-                                if (index == 0) sync.FirstLead = meter.Value;
-                                else sync.SecondLead = meter.Value;
-                                meterTap.Dispose();
-                                meterTap = null;
-                            }
+                            int packet;
+                            while ((packet=tap.Read())>0)
+                                Calibration.Observe(tap.Samples,packet,tap.Rate,tap.Timestamp);
                         }
-                        int padding = output.Padding;
-                        int n = target - padding;
-                        if (n <= 0) continue;
-                        if (padding == 0) Underruns++;
-                        double first = StreamBase.Now + padding / (double)rate;
-                        int latency = format.Align ? sync.Latency(index, format.Buffer) : format.Buffer;
-                        Track.Pull(output.Samples, n, rate, first, latency + levels.Delay,
-                                   levels.Correct, levels.Volume / 100f);
-                        long test = Interlocked.Read(ref levels.TestTime);
-                        if (test != 0)
-                        {
-                            if (testDirect >= 0)
-                            {
-                                int delta = sync.FirstLead - sync.SecondLead;
-                                latency = index == testDirect ? 0 : Math.Max(format.Buffer,
-                                    !format.Align ? 0 : testDirect == 0 ? delta : -delta);
-                            }
-                            double offset = first - test / 10000000.0 - .001*(latency + levels.Delay);
-                            if (double.IsNaN(toneOffset) && offset + n/(double)rate > 0) toneOffset = offset;
-                            if (double.IsNaN(toneOffset)) offset = -1;
-                            else { offset = toneOffset; toneOffset += n/(double)rate; }
-                            for (int k=0; k<n; k++)
-                                output.Samples[k*2] = output.Samples[k*2+1] =
-                                    Signal.Beep(offset + k/(double)rate) * levels.Volume / 100f;
-                        }
-                        output.Write(n);
-                        Blocks++;
+                        catch (Exception) { tap=null; } // Timing is optional; playback remains available.
                     }
+                    int padding = output.Padding;
+                    int n = target - padding;
+                    if (n <= 0) continue;
+                    if (padding == 0) Underruns++;
+                    double first = StreamBase.Now + padding / (double)rate;
+                    double stamp;
+                    if (format.Align && output.NextTimestamp(out stamp))
+                    {
+                        meter.Observe(stamp, 0, rate, first);
+                        if (meter.Complete) sync.SetLead(index, meter.Value + extra);
+                    }
+                    int latency = format.Align ? sync.Latency(index, format.Buffer) : format.Buffer;
+                    Track.Pull(output.Samples, n, rate, first, latency + levels.Delay,
+                               levels.Correct, levels.Volume / 100f);
+                    long test = Interlocked.Read(ref levels.TestTime);
+                    if (test != 0)
+                    {
+                        if (testDirect >= 0)
+                            latency = !format.Align ? (index == testDirect ? 0 : format.Buffer)
+                                : sync.Latency(index, format.Buffer, testDirect);
+                        double offset = first - test / 10000000.0 - .001*(latency + levels.Delay);
+                        if (double.IsNaN(toneOffset) && offset + n/(double)rate > 0)
+                        {
+                            toneOffset = offset;
+                            if (Calibration != null && meter.Complete)
+                                Calibration.ExpectedCenter=first-offset+meter.Value*.001+Signal.Duration*.5;
+                        }
+                        if (double.IsNaN(toneOffset)) offset = -1;
+                        else { offset = toneOffset; toneOffset += n/(double)rate; }
+                        for (int k=0; k<n; k++)
+                            output.Samples[k*2] = output.Samples[k*2+1] =
+                                Signal.Beep(offset + k/(double)rate) * levels.Volume / 100f;
+                    }
+                    output.Write(n);
+                    Blocks++;
                 }
             }
-            finally { if (meterTap != null) meterTap.Dispose(); }
         }
     }
 }

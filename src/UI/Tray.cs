@@ -8,17 +8,22 @@ namespace DualAudio
     internal partial class MainView
     {
         Forms.NotifyIcon tray;
-        Forms.ToolStripMenuItem statusItem, firstItem, secondItem, pauseItem, resumeItem;
+        Forms.ToolStripMenuItem statusItem, pauseItem, resumeItem;
+        readonly Forms.ToolStripMenuItem[] outputs=new Forms.ToolStripMenuItem[Audio.Plan.MaxOutputs];
         void TraySetup()
         {
             var menu=new Forms.ContextMenuStrip();
             statusItem=new Forms.ToolStripMenuItem("DualAudio"){Enabled=false};
-            firstItem=new Forms.ToolStripMenuItem(){Enabled=false};
-            secondItem=new Forms.ToolStripMenuItem(){Enabled=false};
+            menu.Items.Add(statusItem);
+            for(int i=0;i<outputs.Length;i++)
+            {
+                outputs[i]=new Forms.ToolStripMenuItem {Enabled=false};
+                menu.Items.Add(outputs[i]);
+            }
             pauseItem=new Forms.ToolStripMenuItem("Pause",null,delegate{paused=true;Submit();Status();});
             resumeItem=new Forms.ToolStripMenuItem("Resume",null,delegate{paused=false;Submit();Status();});
             menu.Items.AddRange(new Forms.ToolStripItem[]{
-                statusItem, firstItem, secondItem, new Forms.ToolStripSeparator(),pauseItem,resumeItem,
+                new Forms.ToolStripSeparator(),pauseItem,resumeItem,
                 new Forms.ToolStripSeparator(),new Forms.ToolStripMenuItem("Open DualAudio",null,delegate{Restore();}),
                 new Forms.ToolStripMenuItem("Exit",null,delegate{Window.Close();})});
             tray=new Forms.NotifyIcon{Text="DualAudio",ContextMenuStrip=menu,
@@ -38,8 +43,12 @@ namespace DualAudio
             string title="DualAudio · "+status;
             if(tray.Text!=title) tray.Text=title;
             statusItem.Text=title;
-            firstItem.Text="Output 1: "+(options.Name[0]??"").Replace("&","&&");
-            secondItem.Text="Output 2: "+(options.Name[1]??"").Replace("&","&&");
+            for(int i=0;i<outputs.Length;i++)
+            {
+                outputs[i].Available=i<VisibleCount;
+                outputs[i].Text="Output "+(i+1)+": "+(String.IsNullOrEmpty(options.Id[i])?"Select a device":
+                    (options.Name[i]??"").Replace("&","&&")+(available[i]?"":" (offline)"));
+            }
             pauseItem.Enabled=running && !paused && !router.Testing;
             resumeItem.Enabled=running && paused && !router.Testing;
         }

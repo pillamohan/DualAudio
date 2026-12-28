@@ -92,6 +92,13 @@ namespace DualAudio.Audio
         void SetEventHandle(IntPtr handle);
         void GetService(ref Guid id, [MarshalAs(UnmanagedType.IUnknown)]out object service);
     }
+    [ComImport, Guid("CD63314F-3FBA-4A1B-812C-EF96358728E7"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IClock
+    {
+        void GetFrequency(out long frequency);
+        [PreserveSig] int GetPosition(out long position, out long qpc);
+        void GetCharacteristics(out int characteristics);
+    }
     [ComImport, Guid("F294ACFC-3146-4483-A7BF-ADDCA7C260E2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IRender
     {

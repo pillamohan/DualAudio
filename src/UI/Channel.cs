@@ -30,6 +30,11 @@ namespace DualAudio
                 Part<Border>("Tile").Background=MainView.Brush("#F1ECFF");
                 Part<Path>("DeviceIcon").Stroke=MainView.Brush("#7751CF");
             }
+            else if (i==2)
+            {
+                Part<Border>("Tile").Background=MainView.Brush("#DDF6F5");
+                Part<Path>("DeviceIcon").Stroke=MainView.Brush("#087E83");
+            }
             Volume=Part<Slider>("Volume"); Delay=Part<Slider>("Delay");
             Pick=Part<ComboBox>("Pick"); Test=Part<Button>("Test");
             AutomationProperties.SetName(Pick,label);
@@ -37,14 +42,14 @@ namespace DualAudio
             AutomationProperties.SetName(Delay,label+" delay");
         }
 
-        internal void Describe(Endpoint item,bool direct,bool active,bool hasMaster,int vol,int delay)
+        internal void Describe(Endpoint item,bool selected,bool direct,bool active,bool hasMaster,int vol,int delay)
         {
             Direct=direct;
-            Part<TextBlock>("Connection").Text=active?"Connected":item==null?"Select":"Offline";
+            Part<TextBlock>("Connection").Text=active?"Connected":selected?"Offline":"Select";
             Part<TextBlock>("Connection").Foreground=MainView.Brush(active?"#08734A":"#596782");
             Part<Ellipse>("Dot").Fill=MainView.Brush(active?"#12945E":"#8393AE");
             Part<Border>("Badge").Background=MainView.Brush(active?"#E5F7EE":"#EFF2F7");
-            Part<TextBlock>("Details").Text=item==null?"Select a playback device":item.Details;
+            Part<TextBlock>("Details").Text=item==null?(selected?"Device unavailable":"Select a playback device"):item.Details;
             Part<TextBlock>("VolumeTitle").Text=direct?"Windows volume":"Volume";
             Volume.ToolTip=direct?"Changes the Windows master volume for this device":"Volume of the mirrored stream";
             Volume.IsEnabled=active && (!direct || hasMaster);

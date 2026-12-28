@@ -21,7 +21,7 @@ namespace DualAudio
             Toggle(general,"Minimize to system tray",options.Tray, v=>options.Tray=v);
             Toggle(general,"Automatically reconnect devices",options.Reconnect, v=>{
                 options.Reconnect=v;
-                if(v) { hold[0]=hold[1]=false; holdSource=false; }
+                if(v) { Array.Clear(hold,0,hold.Length); holdSource=false; }
                 revision++;
                 Populate();
             });
@@ -35,9 +35,9 @@ namespace DualAudio
             Choice(audio,"Audio format",new[]{"32-bit float · stereo","16-bit PCM · stereo"},options.Pcm?1:0, n=>options.Pcm=n==1);
             Toggle(audio,"Align outputs using device timestamps",options.Align, v=>{ options.Align=v; revision++; Submit(); });
             Toggle(audio,"Automatic drift correction",options.Drift, v=>{ options.Drift=v; Submit(); });
-            Note(audio,"For crackling or short dropouts, increase the buffer. If one earbud plays first, add delay to that output. Windows controls the timing of a direct output.");
-            Button reset=new Button{Content="Reset both delays",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,12,0,0)};
-            reset.Click+=delegate { options.Delay[0]=options.Delay[1]=0; Populate(); Dirty(); };
+            Note(audio,"With alignment on, test your outputs to measure extra device delay for this session. For dropouts, increase the buffer. Add delay to a mirror that plays early. Windows controls direct playback.");
+            Button reset=new Button{Content="Reset all delays",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(0,12,0,0)};
+            reset.Click+=delegate { Array.Clear(options.Delay,0,options.Delay.Length); Populate(); Dirty(); };
             audio.Children.Add(reset);
             var win=Get<StackPanel>("WindowsOptions");
             Heading(win,"Windows audio");

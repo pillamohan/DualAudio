@@ -22,7 +22,7 @@ namespace DualAudio.Audio
             Samples = new float[2 * Capacity];
         }
         internal void Start() { Client.Start(); }
-        public void Dispose()
+        public virtual void Dispose()
         {
             if (Client != null) try { Client.Stop(); } catch (COMException) { }
             Com.Release(Service);
@@ -36,6 +36,8 @@ namespace DualAudio.Audio
     {
         readonly IRender render;
         readonly short[] pcm;
+        IClock clock;
+        long frequency, written;
         internal Output(string id, int rate, bool pcm16, int bufferMs)
         {
             IntPtr wave = Marshal.AllocCoTaskMem(18);
@@ -56,9 +58,33 @@ namespace DualAudio.Audio
                 if (pcm16) pcm = new short[Samples.Length];
                 render = Com.Service<IRender>(Client);
                 Service = render;
+                try
+                {
+                    clock = Com.Service<IClock>(Client);
+                    clock.GetFrequency(out frequency);
+                }
+                catch (COMException) { frequency = 0; }
+                catch (InvalidCastException) { frequency = 0; }
             }
             catch { Dispose(); throw; }
             finally { Marshal.FreeCoTaskMem(wave); }
+        }
+        public override void Dispose()
+        {
+            Com.Release(clock);
+            clock = null;
+            base.Dispose();
+        }
+        // Position units differ across drivers. Convert using the stream clock's
+        // own frequency and use its QPC timestamp as the common reference.
+        internal bool NextTimestamp(out double stamp)
+        {
+            stamp = 0;
+            long pos, qpc;
+            if (frequency <= 0 || clock.GetPosition(out pos, out qpc) != 0 || pos <= 0 || qpc <= 0)
+                return false;
+            stamp = qpc / 10000000.0 + written / (double)Rate - pos / (double)frequency;
+            return true;
         }
         internal int Padding { get { int n; Client.GetCurrentPadding(out n); return n; } }
         internal void Write(int frames)
@@ -75,6 +101,7 @@ namespace DualAudio.Audio
                 else Marshal.Copy(Samples, 0, data, frames * 2);
             }
             finally { render.ReleaseBuffer(frames, 0); }
+            written += frames;
         }
     }
 
@@ -161,11 +188,12 @@ namespace DualAudio.Audio
     internal static class Signal
     {
         // A single non-musical diagnostic burst with a raised edge to avoid clicks.
+        internal const double Duration=.110, Frequency=733;
         internal static float Beep(double seconds)
         {
-            if (seconds < 0 || seconds >= .110) return 0;
+            if (seconds < 0 || seconds >= Duration) return 0;
             double edge = Math.Min(1, Math.Min(seconds, .110 - seconds) / .006);
-            return (float)(.055 * edge * Math.Sin(2 * Math.PI * 733 * seconds));
+            return (float)(.055 * edge * Math.Sin(2 * Math.PI * Frequency * seconds));
         }
     }
 }

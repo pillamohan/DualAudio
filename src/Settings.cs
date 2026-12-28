@@ -2,6 +2,7 @@
 using System.IO;
 using System.Xml.Serialization;
 using Microsoft.Win32;
+using DualAudio.Audio;
 
 namespace DualAudio
 {
@@ -11,8 +12,8 @@ namespace DualAudio
         public int Buffer=70, Rate;
         public bool Pcm;
         public string Source="", SourceName="";
-        public string[] Id = {"",""}, Name = {"",""};
-        public int[] Volume = {75,75}, Delay = {0,0};
+        public string[] Id = {"","",""}, Name = {"","",""};
+        public int[] Volume = {75,75,75}, Delay = {0,0,0};
 
         public static readonly string Folder = Path.Combine(Environment.GetFolderPath(
             Environment.SpecialFolder.LocalApplicationData), "DualAudio");
@@ -25,32 +26,54 @@ namespace DualAudio
             {
                 using (var file = File.OpenRead(FilePath))
                 {
-                    var s = (Settings)Serializer.Deserialize(file);
-                    if (s.Id.Length!=2 || s.Name.Length!=2 || s.Volume.Length!=2 || s.Delay.Length!=2) return new Settings();
-                    if (s.Buffer!=45 && s.Buffer!=70 && s.Buffer!=110 && s.Buffer!=160) s.Buffer=70;
-                    if (s.Rate!=44100 && s.Rate!=48000) s.Rate=0;
-                    for (int i=0;i<2;i++)
-                    {
-                        s.Delay[i]=Math.Max(0,Math.Min(500,s.Delay[i]));
-                        s.Volume[i]=Math.Max(0,Math.Min(100,s.Volume[i]));
-                    }
-                    return s;
+                    return Read(file);
                 }
             }
             catch (Exception) { return new Settings(); }
         }
-        public void Save()
+        // Preserve the two slots in v1 files, including per-output gain and delay.
+        static T[] Expand<T>(T[] saved, T[] defaults)
+        {
+            if (saved != null) Array.Copy(saved, defaults, Math.Min(saved.Length, defaults.Length));
+            return defaults;
+        }
+        internal static Settings Read(Stream stream)
+        {
+            var s = (Settings)Serializer.Deserialize(stream);
+            var defaults = new Settings();
+            s.Id = Expand(s.Id, defaults.Id);
+            s.Name = Expand(s.Name, defaults.Name);
+            s.Delay = Expand(s.Delay, defaults.Delay);
+            s.Volume = Expand(s.Volume, defaults.Volume);
+            if (s.Buffer!=45 && s.Buffer!=70 && s.Buffer!=110 && s.Buffer!=160) s.Buffer=70;
+            if (s.Rate!=44100 && s.Rate!=48000) s.Rate=0;
+            s.Source = s.Source ?? "";
+            s.SourceName = s.SourceName ?? "";
+            for (int i=0; i<Plan.MaxOutputs; i++)
+            {
+                if (String.IsNullOrEmpty(s.Id[i]) || Array.IndexOf(s.Id,s.Id[i]) != i)
+                    s.Id[i] = s.Name[i] = "";
+                s.Delay[i]=Math.Max(0,Math.Min(500,s.Delay[i]));
+                s.Volume[i]=Math.Max(0,Math.Min(100,s.Volume[i]));
+            }
+            return s;
+        }
+        internal void Write(Stream stream)
         {
             var snapshot=(Settings)MemberwiseClone();
             if (!Remember)
             {
                 snapshot.Source = snapshot.SourceName = "";
-                snapshot.Id = new string[]{"",""};
-                snapshot.Name = new string[]{"",""};
+                snapshot.Id = new string[Plan.MaxOutputs];
+                snapshot.Name = new string[Plan.MaxOutputs];
             }
+            Serializer.Serialize(stream, snapshot);
+        }
+        public void Save()
+        {
             Directory.CreateDirectory(Folder);
             string temp=FilePath+".tmp";
-            using (var f=File.Create(temp)) Serializer.Serialize(f,snapshot);
+            using (var f=File.Create(temp)) Write(f);
             if (File.Exists(FilePath)) File.Replace(temp,FilePath,null);
             else File.Move(temp,FilePath);
         }
