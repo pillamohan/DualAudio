@@ -26,6 +26,20 @@
 
   const shot = document.querySelector('.app-shot');
   const preview = document.getElementById('preview');
+  const modes = document.querySelector('.modes');
+  if (modes) {
+    const buttons = modes.querySelectorAll('button');
+    const thumbnail = shot.querySelector('img');
+    const full = preview.querySelector('img');
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        for (const option of buttons) option.setAttribute('aria-pressed', String(option === button));
+        shot.href = thumbnail.src = full.src = button.dataset.image;
+        thumbnail.alt = full.alt = 'DualAudio 2.0 with ' + button.textContent + ' and separate volume and delay controls';
+      });
+    }
+    modes.hidden = false;
+  }
   if (typeof preview.showModal !== 'function') return;
   shot.addEventListener('click', event => {
     if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;

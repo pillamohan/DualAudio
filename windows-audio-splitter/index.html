@@ -24,11 +24,11 @@
   <meta name="twitter:image" content="https://pillamohan.github.io/DualAudio/assets/headphones.jpg">
   <link rel="icon" type="image/svg+xml" href="../assets/mark.svg">
   <link rel="preload" href="../assets/headphones.jpg" as="image">
-  <link rel="stylesheet" href="../styles.css?v=compare">
+  <link rel="stylesheet" href="../styles.css?v=2.0.0">
   <link rel="stylesheet" href="../guide.css">
   <link rel="stylesheet" href="./compare.css">
   <script defer src="./choose.js"></script>
-  <script defer src="../site.js"></script>
+  <script defer src="../site.js?v=2.0.0"></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -69,7 +69,7 @@
       },
       "inLanguage": "en",
       "datePublished": "2026-12-20",
-      "dateModified": "2026-12-20",
+      "dateModified": "2026-12-28",
       "author": {
         "@type": "Person",
         "name": "pillamohan",
@@ -77,7 +77,7 @@
       },
       "image": [
         "https://pillamohan.github.io/DualAudio/assets/headphones.jpg",
-        "https://pillamohan.github.io/DualAudio/assets/dualaudio.png"
+        "https://pillamohan.github.io/DualAudio/assets/dualaudio-2.png"
       ],
       "about": [
         {
@@ -114,8 +114,8 @@
           <div class="reader-intro">
             <nav aria-label="Breadcrumb" class="crumbs"><a href="../">DualAudio</a><span aria-hidden="true">/</span> Compare audio splitters</nav>
             <h1>Which Windows audio splitter <span>should you use?</span></h1>
-            <p>Use <a href="#chrome">DualAudio</a> to play Chrome videos and games on two headphones at once. If you only want to share one browser tab, try a <a href="#tab">Chrome tab splitter</a>.</p>
-            <div class="byline">By <a rel="author" href="https://github.com/pillamohan">pillamohan</a>, creator of DualAudio <span>·</span> <time datetime="2026-12-20">December 20, 2026</time></div>
+            <p>Use <a href="#chrome">DualAudio</a> to play Chrome videos and games on two or three pairs of headphones at once. If you only want to share one browser tab, try a <a href="#tab">Chrome tab splitter</a>.</p>
+            <div class="byline">By <a rel="author" href="https://github.com/pillamohan">pillamohan</a>, creator of DualAudio <span>·</span> Updated <time datetime="2026-12-28">December 28, 2026</time></div>
           </div>
           <div class="art" aria-hidden="true">
             <img src="../assets/headphones.jpg" width="1536" height="1024" alt="" fetchpriority="high">
@@ -149,7 +149,7 @@
             <p class="eyebrow">Recommended for this setup</p>
               <div data-choice="desktop">
                 <h3>DualAudio</h3>
-                <p>Use two Bluetooth headsets or pair Bluetooth with wired headphones. Both listeners hear every app and notification on the selected Windows output.</p>
+                <p>DualAudio 2.0 supports two or three Bluetooth, USB or wired devices. Everyone hears the same apps and notifications on the selected Windows output.</p>
                 <a class="more" href="#chrome">Set up DualAudio <svg aria-hidden="true" class="ico arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
               </div>
               <div data-choice="tab" hidden>
@@ -174,7 +174,7 @@
           <table aria-label="Windows audio sharing options">
             <thead><tr><th scope="col">Option</th><th scope="col">What the second listener hears</th><th scope="col">What you need</th></tr></thead>
             <tbody>
-              <tr><th scope="row"><a href="../">DualAudio</a></th><td>Sound from apps using the same Windows output, including Chrome and games.</td><td>Two active playback devices on Windows 10 or 11 x64. Run the free EXE without an extra driver.</td></tr>
+              <tr><th scope="row"><a href="../">DualAudio</a></th><td>Sound from apps using the same Windows output, including Chrome and games.</td><td>Two or three active playback devices on Windows 10 or 11 x64. Run the free EXE without an extra driver.</td></tr>
               <tr><th scope="row"><a href="../how-to-connect-two-bluetooth-headphones-to-windows-11/#shared">Windows 11 Shared Audio</a></th><td>PC audio broadcast to two compatible Bluetooth devices.</td><td>A PC with Shared Audio support, compatible drivers and two LE Audio headsets.</td></tr>
               <tr><th scope="row"><a href="#tab">Chrome tab splitter</a></th><td>The selected browser tab. Other apps stay on their original output.</td><td>A Chrome extension that supports multiple outputs and permission to capture the tab.</td></tr>
               <tr><th scope="row"><a href="#mixer">Voicemeeter</a></th><td>The mix of microphone and playback sources you route to that output.</td><td>The virtual mixer, its audio device and a configured route for each source.</td></tr>
@@ -191,17 +191,18 @@
               <li>Open <b>DualAudio.exe</b>, keep <b>System audio</b> on <b>Windows default</b> and choose a different pair for each output. Lower both volumes, select <b>Test both</b>, then <b>Start Dual Audio</b>.</li>
               <li>Resume the video. If one pair plays early, <a href="../how-to-connect-two-bluetooth-headphones-to-windows-11/#sync">adjust the delay</a>. If only one pair plays, check <a href="https://support.microsoft.com/en-us/windows/hardware/audio/fix-app-audio-not-working-while-system-sounds-work-in-windows">Chrome’s volume and output settings</a>. Some protected streams can block copying.</li>
             </ol>
+            <p>For a third pair, turn on <b>Use output 3</b>, choose the device and select <b>Test all three</b>. You can keep listening with two devices when the third is offline.</p>
           </div>
           <div class="example">
             <figure>
-              <a class="app-shot" href="../assets/dualaudio.png" aria-label="Enlarge the DualAudio app screenshot">
-                <img width="852" height="742" src="../assets/dualaudio.png" alt="DualAudio with two Bluetooth earbuds selected and separate volume and delay controls" loading="lazy">
+              <a class="app-shot" href="../assets/dualaudio-2.png" aria-label="Enlarge the DualAudio app screenshot">
+                <img width="996" height="742" src="../assets/dualaudio-2.png" alt="DualAudio with two Bluetooth earbuds selected and separate volume and delay controls" loading="lazy">
                 <span><svg aria-hidden="true" class="ico expand" viewBox="0 0 24 24"><path d="M14 4h6v6m-6 0 6-6M4 14v6h6m-6 0 6-6"/></svg></span>
               </a>
               <figcaption>DualAudio with two connected pairs of earbuds. Select the image to enlarge it.</figcaption>
             </figure>
             <div class="get-app">
-              <a class="cta" href="https://github.com/pillamohan/DualAudio/releases/latest/download/DualAudio.exe"><svg aria-hidden="true" class="ico win" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M1.5 1.5h9.7v9.7H1.5zm11.3 0h9.7v9.7h-9.7zM1.5 12.8h9.7v9.7H1.5zm11.3 0h9.7v9.7h-9.7z"/></svg> Download DualAudio EXE</a>
+              <a class="cta" href="https://github.com/pillamohan/DualAudio/releases/download/v2.0.0/DualAudio.exe"><svg aria-hidden="true" class="ico win" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M1.5 1.5h9.7v9.7H1.5zm11.3 0h9.7v9.7h-9.7zM1.5 12.8h9.7v9.7H1.5zm11.3 0h9.7v9.7h-9.7z"/></svg> Download DualAudio 2.0 EXE</a>
               <p>Windows 10 (1903+) or 11 x64 · .NET Framework 4.8+</p>
               <p>Unsigned EXE · <a href="../#downloads">Checksums and other downloads</a></p>
             </div>
@@ -236,7 +237,7 @@
   </div></footer>
   <dialog id="preview" aria-label="DualAudio application screenshot">
     <form method="dialog"><button aria-label="Close screenshot" autofocus><svg aria-hidden="true" class="ico x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
-    <img src="../assets/dualaudio.png" alt="DualAudio window showing output selection, volume, delay, and test controls" width="852" height="742" loading="lazy">
+    <img src="../assets/dualaudio-2.png" alt="DualAudio window showing output selection, volume, delay, and test controls" width="996" height="742" loading="lazy">
   </dialog>
 </body>
 </html>

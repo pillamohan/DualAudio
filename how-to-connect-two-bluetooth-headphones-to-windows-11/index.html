@@ -24,9 +24,9 @@
   <meta name="twitter:image" content="https://pillamohan.github.io/DualAudio/assets/headphones.jpg">
   <link rel="icon" type="image/svg+xml" href="../assets/mark.svg">
   <link rel="preload" href="../assets/headphones.jpg" as="image">
-  <link rel="stylesheet" href="../styles.css?v=exe">
+  <link rel="stylesheet" href="../styles.css?v=2.0.0">
   <link rel="stylesheet" href="../guide.css">
-  <script defer src="../site.js"></script>
+  <script defer src="../site.js?v=2.0.0"></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -67,7 +67,7 @@
       },
       "inLanguage": "en",
       "datePublished": "2026-12-20",
-      "dateModified": "2026-12-20",
+      "dateModified": "2026-12-28",
       "author": {
         "@type": "Person",
         "name": "pillamohan",
@@ -75,7 +75,7 @@
       },
       "image": [
         "https://pillamohan.github.io/DualAudio/assets/headphones.jpg",
-        "https://pillamohan.github.io/DualAudio/assets/dualaudio.png"
+        "https://pillamohan.github.io/DualAudio/assets/dualaudio-2.png"
       ],
       "about": [
         {
@@ -113,7 +113,7 @@
             <nav aria-label="Breadcrumb" class="crumbs"><a href="../">DualAudio</a><span aria-hidden="true">/</span> Windows 11 setup guide</nav>
             <h1>How to connect two Bluetooth headphones to <span>Windows 11</span></h1>
             <p>Pair both sets of headphones in Windows, then choose how to play sound on both. Use <a href="#shared">Shared Audio</a> if your PC and both pairs support it. Otherwise, <a href="#play">use DualAudio</a> to copy the sound from one pair to the other.</p>
-            <div class="byline">By <a rel="author" href="https://github.com/pillamohan">pillamohan</a> <span>·</span> <time datetime="2026-12-20">December 20, 2026</time></div>
+            <div class="byline">By <a rel="author" href="https://github.com/pillamohan">pillamohan</a> <span>·</span> Updated <time datetime="2026-12-28">December 28, 2026</time></div>
           </div>
           <div class="art" aria-hidden="true">
             <img src="../assets/headphones.jpg" width="1536" height="1024" alt="" fetchpriority="high">
@@ -151,9 +151,9 @@
           </section>
           <section id="play">
             <h2>Use DualAudio to play through both pairs</h2>
-            <p><a href="../">DualAudio</a> works with two active Windows playback devices, including a mix of Bluetooth, USB and wired headphones. It uses the Windows audio system and needs no additional audio driver.</p>
+            <p><a href="../">DualAudio 2.0</a> works with two or three active Windows playback devices, including a mix of Bluetooth, USB and wired headphones. It uses the Windows audio system and needs no additional audio driver.</p>
             <div class="get-app">
-              <a class="cta" href="https://github.com/pillamohan/DualAudio/releases/latest/download/DualAudio.exe"><svg aria-hidden="true" class="ico win" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M1.5 1.5h9.7v9.7H1.5zm11.3 0h9.7v9.7h-9.7zM1.5 12.8h9.7v9.7H1.5zm11.3 0h9.7v9.7h-9.7z"/></svg> Download DualAudio EXE</a>
+              <a class="cta" href="https://github.com/pillamohan/DualAudio/releases/download/v2.0.0/DualAudio.exe"><svg aria-hidden="true" class="ico win" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M1.5 1.5h9.7v9.7H1.5zm11.3 0h9.7v9.7h-9.7zM1.5 12.8h9.7v9.7H1.5zm11.3 0h9.7v9.7h-9.7z"/></svg> Download DualAudio 2.0 EXE</a>
               <p>Windows 11 x64 · .NET Framework 4.8+ · No installation needed</p>
               <p>The EXE is unsigned. <a href="../#downloads">Check the file hash or choose another download</a>.</p>
             </div>
@@ -164,13 +164,14 @@
               <li>Lower the volume to a comfortable level. Select <b>Test both</b> to hear a short tone, then <b>Start Dual Audio</b>. Play a video in an app that uses the Windows default output.</li>
             </ol>
             <figure>
-        <a class="app-shot" href="../assets/dualaudio.png" aria-label="Enlarge the DualAudio app screenshot">
-          <img width="852" height="742" src="../assets/dualaudio.png" alt="DualAudio with two Bluetooth earbuds selected and separate volume and delay controls" loading="lazy">
+        <a class="app-shot" href="../assets/dualaudio-2.png" aria-label="Enlarge the DualAudio app screenshot">
+          <img width="996" height="742" src="../assets/dualaudio-2.png" alt="DualAudio with two Bluetooth earbuds selected and separate volume and delay controls" loading="lazy">
           <span><svg aria-hidden="true" class="ico expand" viewBox="0 0 24 24"><path d="M14 4h6v6m-6 0 6-6M4 14v6h6m-6 0 6-6"/></svg></span>
         </a>
-        <figcaption>The Air8 is the Windows default. DualAudio sends the same sound to the Air6. Select the screenshot to enlarge it.</figcaption>
+        <figcaption>Windows plays to the OnePlus Nord Buds 2r. DualAudio sends a copy to the realme Buds Air6. Select the screenshot to enlarge it.</figcaption>
       </figure>
-            <p><b>Tested on Windows 11.</b> We played a short tone through the realme Buds Air8 alone and measured that same tone in the Buds Air6 playback mix with mirroring enabled. The two Windows timestamps were about 11 ms apart in that test. The sound reaching your ears can differ because each device adds its own delay.</p>
+            <p class="tip"><b>Adding a third listener?</b> In DualAudio 2.0, turn on <b>Use output 3</b>, select a third connected device and click <b>Test all three</b>. Leave the switch off to keep listening with two.</p>
+            <p><b>Tested on Windows 11.</b> We detected the same test tone in the Windows playback mixes for the OnePlus Nord Buds 2r and realme Buds Air6, then repeated the test with realme Buds Air8 as a third output. Each device adds its own delay, so the sound at the earpieces can differ.</p>
             <p>For separate listening levels, leave <b>Link volumes</b> off. The <b>Windows volume</b> slider changes the system volume of the default headphones. The other slider adjusts the copy. Minimize DualAudio to keep listening. <b>Stop Dual Audio</b> ends the copy while the first pair keeps playing.</p>
           </section>
           <section id="sync">
@@ -208,7 +209,7 @@
   </div></footer>
   <dialog id="preview" aria-label="DualAudio application screenshot">
     <form method="dialog"><button aria-label="Close screenshot" autofocus><svg aria-hidden="true" class="ico x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
-    <img src="../assets/dualaudio.png" alt="DualAudio window showing output selection, volume, delay, and test controls" width="852" height="742" loading="lazy">
+    <img src="../assets/dualaudio-2.png" alt="DualAudio window showing output selection, volume, delay, and test controls" width="996" height="742" loading="lazy">
   </dialog>
 </body>
 </html>
